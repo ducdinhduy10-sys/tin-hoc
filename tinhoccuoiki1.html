@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn Tập Tin Học 12 - HK1</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #FFF3B0;
+            --card-bg: #FFFFFF;
+            --border-color: #2B2D42;
+            --accent-yellow: #FFD166;
+            --accent-purple: #A06CD5;
+            --accent-cyan: #4CC9F0;
+            
+            /* Màu trạng thái đáp án */
+            --correct-green: #2EC4B6; /* Xanh lá khi chọn đúng */
+            --wrong-red: #FF595E;     /* Đỏ khi chọn sai */
+            --reveal-blue: #3A86FF;   /* Xanh dương hiện đáp án đúng khi chọn sai */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Nunito', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: radial-gradient(#F4A261 2px, transparent 2px);
+            background-size: 30px 30px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: var(--border-color);
+        }
+
+        /* Khung chính phong cách hoạt hình */
+        .app-container {
+            width: 100%;
+            max-width: 780px;
+            background: var(--card-bg);
+            border: 4px solid var(--border-color);
+            border-radius: 24px;
+            box-shadow: 10px 10px 0px var(--border-color);
+            padding: 28px;
+            position: relative;
+        }
+
+        /* Thanh thống kê bên trên: Bộ đếm câu hỏi, Thời gian, Số câu đúng */
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            background: var(--accent-yellow);
+            border: 3px solid var(--border-color);
+            border-radius: 16px;
+            padding: 12px 18px;
+            margin-bottom: 24px;
+            box-shadow: 4px 4px 0px var(--border-color);
+            font-weight: 800;
+            font-size: 1.05rem;
+        }
+
+        .badge {
+            background: #FFFFFF;
+            border: 2.5px solid var(--border-color);
+            padding: 5px 14px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .timer-badge {
+            background: var(--accent-cyan);
+            color: var(--border-color);
+        }
+
+        .score-badge {
+            background: var(--correct-green);
+            color: #FFFFFF;
+            text-shadow: 1px 1px 0px var(--border-color);
+        }
+
+        /* Tiêu đề câu hỏi */
+        .question-type-tag {
+            display: inline-block;
+            background: var(--accent-purple);
+            color: white;
+            font-weight: 800;
+            font-size: 0.85rem;
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 2px solid var(--border-color);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .question-title {
+            font-size: 1.3rem;
+            font-weight: 800;
+            line-height: 1.5;
+            margin-bottom: 22px;
+            background: #F8F9FA;
+            padding: 18px;
+            border-radius: 16px;
+            border: 3px dashed var(--border-color);
+        }
+
+        /* Danh sách đáp án trắc nghiệm (4 đáp án) */
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .option-btn {
+            background: #FFFFFF;
+            border: 3px solid var(--border-color);
+            border-radius: 16px;
+            padding: 15px 20px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            text-align: left;
+            cursor: pointer;
+            box-shadow: 4px 4px 0px var(--border-color);
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--border-color);
+        }
+
+        .option-btn:hover:not(:disabled) {
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0px var(--border-color);
+            background-color: #FFF9DB;
+        }
+
+        .option-btn:active:not(:disabled) {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px var(--border-color);
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+        }
+
+        /* Các trạng thái màu sắc đáp án */
+        .option-btn.correct-selected {
+            background-color: var(--correct-green) !important;
+            color: #FFFFFF !important;
+            text-shadow: 1px 1px 0px var(--border-color);
+        }
+
+        .option-btn.wrong-selected {
+            background-color: var(--wrong-red) !important;
+            color: #FFFFFF !important;
+            text-shadow: 1px 1px 0px var(--border-color);
+        }
+
+        .option-btn.correct-reveal {
+            background-color: var(--reveal-blue) !important;
+            color: #FFFFFF !important;
+            text-shadow: 1px 1px 0px var(--border-color);
+        }
+
+        /* Giao diện câu hỏi Đúng / Sai */
+        .tf-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .tf-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            background: #FFFFFF;
+            border: 3px solid var(--border-color);
+            border-radius: 16px;
+            padding: 14px 18px;
+            box-shadow: 4px 4px 0px var(--border-color);
+            transition: background-color 0.25s;
+        }
+
+        .tf-text {
+            font-weight: 700;
+            font-size: 1rem;
+            line-height: 1.4;
+            flex: 1;
+        }
+
+        .tf-controls {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .tf-choice-btn {
+            padding: 8px 14px;
+            border: 2.5px solid var(--border-color);
+            border-radius: 12px;
+            background: #F1F3F5;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 2px 2px 0px var(--border-color);
+            transition: 0.15s;
+        }
+
+        .tf-choice-btn.active {
+            background: var(--accent-yellow);
+            transform: translate(1px, 1px);
+            box-shadow: 1px 1px 0px var(--border-color);
+        }
+
+        .tf-item.tf-correct {
+            background-color: var(--correct-green);
+            color: #FFFFFF;
+        }
+
+        .tf-item.tf-wrong {
+            background-color: var(--wrong-red);
+            color: #FFFFFF;
+        }
+
+        /* Khu vực nút điều khiển dưới cùng */
+        .footer-controls {
+            margin-top: 26px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .action-btn {
+            background: var(--accent-yellow);
+            color: var(--border-color);
+            border: 3px solid var(--border-color);
+            border-radius: 16px;
+            padding: 12px 28px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 5px 5px 0px var(--border-color);
+            transition: 0.1s;
+        }
+
+        .action-btn:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 7px 7px 0px var(--border-color);
+        }
+
+        .action-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px var(--border-color);
+        }
+
+        .btn-check {
+            background: var(--accent-cyan);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Màn hình kết thúc & Bảng danh hiệu tốc độ */
+        .result-screen {
+            text-align: center;
+            padding: 15px 0;
+        }
+
+        .result-screen h2 {
+            font-size: 2rem;
+            margin-bottom: 16px;
+        }
+
+        .stats-box {
+            background: #F8F9FA;
+            border: 3px solid var(--border-color);
+            border-radius: 18px;
+            padding: 18px;
+            margin-bottom: 20px;
+            box-shadow: 5px 5px 0px var(--border-color);
+            font-size: 1.15rem;
+            font-weight: 700;
+            line-height: 1.7;
+        }
+
+        .rank-banner {
+            background: var(--accent-yellow);
+            border: 4px solid var(--border-color);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 24px;
+            box-shadow: 6px 6px 0px var(--border-color);
+            font-size: 1.55rem;
+            font-weight: 800;
+            color: var(--border-color);
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Thanh trạng thái bên trên: Bộ đếm câu hỏi | Thời gian | Số câu đúng -->
+    <div class="top-bar">
+        <div class="badge" id="progress-text">Câu: 1 / 11</div>
+        <div class="badge timer-badge" id="timer-text">Thời gian: 00:00 (0s)</div>
+        <div class="badge score-badge" id="score-text">Đúng: 0</div>
+    </div>
+
+    <!-- Khu vực hiển thị câu hỏi -->
+    <div id="quiz-area">
+        <span class="question-type-tag" id="q-type-tag">Trắc nghiệm 4 lựa chọn</span>
+        <div class="question-title" id="question-title">Đang tải câu hỏi...</div>
+        
+        <!-- Vùng chứa đáp án -->
+        <div id="answer-container"></div>
+
+        <!-- Nút Kiểm tra & Nút Tiếp tục -->
+        <div class="footer-controls">
+            <button class="action-btn btn-check hidden" id="check-tf-btn" onclick="checkTrueFalse()">Kiểm tra đáp án</button>
+            <button class="action-btn hidden" id="next-btn" onclick="nextQuestion()">Tiếp tục</button>
+        </div>
+    </div>
+
+    <!-- Màn hình hoàn thành -->
+    <div id="result-screen" class="result-screen hidden">
+        <h2>Hoàn thành bài ôn tập</h2>
+        <div class="stats-box" id="final-stats-box"></div>
+        <div class="rank-banner" id="rank-banner"></div>
+        <button class="action-btn" onclick="restartQuiz()">Làm lại từ đầu</button>
+    </div>
+</div>
+
+<script>
+
+    const quizData = [
+
+        {
+            type: "mcq",
+            question: "Câu 1: Phát biểu nào sau đây đúng nhất về Trí tuệ nhân tạo (Artificial Intelligence - AI)?",
+            options: [
+                "A. AI là chương trình máy tính có thể giải toán nhanh hơn con người.",
+                "B. AI là công nghệ giúp máy tính thực hiện các tác vụ đòi hỏi sự thông minh của con người.",
+                "C. AI là một lĩnh vực của Công nghệ thông tin chuyên nghiên cứu về robot.",
+                "D. AI là thuật toán giúp phân loại dữ liệu lớn (Big Data)."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 2: Quá trình máy học (Machine Learning) cho phép AI cải thiện hiệu suất mà không cần được lập trình tường minh được gọi là gì?",
+            options: [
+                "A. Tự động hóa (Automation)",
+                "B. Học máy (Machine Learning)",
+                "C. Khai phá dữ liệu (Data Mining)",
+                "D. Mạng nơ-ron (Neural Network)"
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 3: Thuật ngữ nào sau đây dùng để chỉ một lĩnh vực của AI, nơi máy tính được lập trình để \"học\" từ dữ liệu và đưa ra quyết định hoặc dự đoán?",
+            options: [
+                "A. Robot học (Robotics)",
+                "B. Nhận dạng mẫu (Pattern Recognition)",
+                "C. Học sâu (Deep Learning)",
+                "D. Học máy (Machine Learning)"
+            ],
+            correct: 3 // D
+        },
+        {
+            type: "mcq",
+            question: "Câu 4: Đặc trưng cơ bản nhất của một hệ thống AI là khả năng gì?",
+            options: [
+                "A. Lưu trữ được lượng dữ liệu khổng lồ.",
+                "B. Kết nối được với Internet tốc độ cao.",
+                "C. Tự động ra quyết định và giải quyết vấn đề.",
+                "D. Hiển thị thông tin bằng đồ họa 3D."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 5: Một hệ thống AI được huấn luyện bằng cách cung cấp cho nó các cặp \"đầu vào – đầu ra\" đã được gắn nhãn (labeled data). Phương pháp này thuộc loại học máy nào?",
+            options: [
+                "A. Học có giám sát (Supervised Learning)",
+                "B. Học không giám sát (Unsupervised Learning)",
+                "C. Học tăng cường (Reinforcement Learning)",
+                "D. Học sâu (Deep Learning)"
+            ],
+            correct: 0 // A
+        },
+        {
+            type: "mcq",
+            question: "Câu 6: Khi sử dụng trợ lí ảo (như Siri, Google Assistant) để đặt báo thức, hệ thống AI đã thực hiện những bước chính nào?",
+            options: [
+                "A. Thu thập dữ liệu, phân loại dữ liệu, lưu trữ.",
+                "B. Nhận dạng giọng nói, xử lí ngôn ngữ tự nhiên, thực thi hành động.",
+                "C. Phân tích ngữ cảnh, dự đoán hành vi người dùng, quảng cáo.",
+                "D. So sánh với các câu lệnh mẫu, mã hóa, truyền tin qua mạng."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 7: Trong một ứng dụng y tế, hệ thống AI dùng Học máy không giám sát để làm gì?",
+            options: [
+                "A. Dự đoán chính xác bệnh của một bệnh nhân cụ thể.",
+                "B. Phân nhóm các hồ sơ bệnh án thành các nhóm có đặc điểm tương đồng mà không cần biết trước bệnh.",
+                "C. Đưa ra phác đồ điều trị cho bệnh nhân.",
+                "D. Tự động nhận dạng ảnh X-quang đã được gán nhãn u/không u."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 8: Một công ty sử dụng AI để phân tích dữ liệu bán hàng quá khứ nhằm dự đoán xu hướng thị trường và lượng hàng cần nhập cho tháng tới. Đây là ứng dụng AI ở mức độ nào?",
+            options: [
+                "A. Vận dụng thấp (Áp dụng công cụ đã biết).",
+                "B. Nhận biết (Gọi tên khái niệm).",
+                "C. Vận dụng cao (Phát triển mô hình mới).",
+                "D. Thông hiểu (Giải thích nguyên lí hoạt động)."
+            ],
+            correct: 0 // A
+        },
+        {
+            type: "mcq",
+            question: "Câu 9: Giả sử bạn đang thiết kế một bộ lọc thư rác (spam) cho email. Để bộ lọc hoạt động hiệu quả nhất, bạn nên sử dụng phương pháp học máy nào để huấn luyện nó phân loại email mới là \"Hợp lệ\" hay \"Thư rác\"?",
+            options: [
+                "A. Học không giám sát, vì email chưa được gán nhãn.",
+                "B. Học có giám sát, vì bạn có thể dùng các email cũ đã được gán nhãn \"Hợp lệ\" hoặc \"Thư rác\" để huấn luyện.",
+                "C. Học tăng cường, để bộ lọc tự tìm ra cách tốt nhất.",
+                "D. Học sâu, nhưng không cần dữ liệu huấn luyện."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 10: Để xây dựng một hệ thống AI tự lái xe hoàn chỉnh (từ việc nhận dạng biển báo, người đi bộ, cho đến quyết định tăng/giảm tốc độ trong điều kiện giao thông phức tạp), mô hình học máy nào được cho là phù hợp và mạnh mẽ nhất để tích hợp nhiều loại cảm biến và đưa ra quyết định tức thời trong môi trường động?",
+            options: [
+                "A. Mạng Bayes (Bayesian Network)",
+                "B. Học tăng cường (Reinforcement Learning) kết hợp với Học sâu (Deep Learning)",
+                "C. Hồi quy tuyến tính (Linear Regression)",
+                "D. Cây quyết định (Decision Tree)"
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 11: Ứng dụng AI nào sau đây thuộc lĩnh vực Y tế?",
+            options: [
+                "A. Xe tự lái.",
+                "B. Hệ thống nhận dạng khuôn mặt để mở khóa điện thoại.",
+                "C. Phân tích hình ảnh y tế (X-quang, MRI) để hỗ trợ chẩn đoán bệnh.",
+                "D. Bộ lọc thư rác (spam) trong email."
+            ],
+            correct: 2 // C
+        },
+	{
+            type: "mcq",
+            question: "Câu 12: Trong lĩnh vực Giáo dục, AI có thể được ứng dụng để làm gì?",
+            options: [
+                "A. Tự động hóa quy trình sản xuất ô tô.",
+                "B. Cá nhân hóa lộ trình học tập, phát hiện điểm yếu của học sinh.",
+                "C. Quản lí tài chính, dự đoán rủi ro tín dụng.",
+                "D. Điều khiển drone giao hàng."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 13: Hệ thống đề xuất sản phẩm (Recommendation System) của các trang thương mại điện tử (ví dụ: Shopee, Tiki) là ứng dụng tiêu biểu của AI trong lĩnh vực nào?",
+            options: [
+                "A. Khoa học tự nhiên.",
+                "B. Nông nghiệp.",
+                "C. Thương mại/Kinh doanh.",
+                "D. Giao thông vận tải."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 14: AI được sử dụng trong lĩnh vực Nông nghiệp thông minh (Smart Agriculture) với mục đích gì?",
+            options: [
+                "A. Thay thế hoàn toàn người nông dân.",
+                "B. Giúp dự đoán thời tiết chính xác hơn 100%.",
+                "C. Phân tích hình ảnh cây trồng, đất đai để tối ưu hóa việc tưới tiêu và bón phân.",
+                "D. Chỉ dùng để điều khiển máy kéo tự động."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 15: Việc AI sử dụng dữ liệu lớn (Big Data) và thuật toán để dự báo chính xác hơn về thời tiết, khí hậu, hoặc thậm chí là hoạt động địa chất, cho thấy vai trò của AI trong việc hỗ trợ lĩnh vực nào?",
+            options: [
+                "A. Khoa học vật liệu.",
+                "B. Khoa học Trái đất và Môi trường.",
+                "C. Khoa học xã hội.",
+                "D. Văn học."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 16: Khi một hệ thống AI trong lĩnh vực tài chính từ chối một đơn xin vay vốn của người dùng. Điều này có thể dẫn đến vấn đề đạo đức nào nghiêm trọng nhất?",
+            options: [
+                "A. Mất việc làm của nhân viên ngân hàng.",
+                "B. Sự không minh bạch và định kiến (Bias), nếu thuật toán được huấn luyện trên dữ liệu không cân bằng.",
+                "C. Hệ thống bị tấn công mạng.",
+                "D. Tăng chi phí vận hành ngân hàng."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 17: Việc ứng dụng AI để tạo ra các tác phẩm nghệ thuật (như tranh vẽ, âm nhạc) gây ra tranh cãi về mặt pháp lí nào?",
+            options: [
+                "A. Vấn đề về năng lượng tiêu thụ của AI.",
+                "B. Vấn đề về Quyền sở hữu trí tuệ và bản quyền của tác phẩm do AI tạo ra.",
+                "C. Vấn đề về tốc độ tạo ra tác phẩm.",
+                "D. Vấn đề về việc AI có cảm xúc hay không."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 18: Trong tình huống một bác sĩ cần đưa ra quyết định điều trị phức tạp, bác sĩ sử dụng hệ thống AI để so sánh hồ sơ bệnh án của bệnh nhân với hàng triệu hồ sơ khác và nhận được các đề xuất điều trị. Việc sử dụng AI như vậy thuộc mức độ ứng dụng nào?",
+            options: [
+                "A. Vận dụng thấp (AI chỉ là công cụ tra cứu cơ bản).",
+                "B. Vận dụng cao (AI tự động hóa hoàn toàn việc điều trị).",
+                "C. Vận dụng thấp (AI đóng vai trò hỗ trợ ra quyết định).",
+                "D. Nhận biết (Chỉ đơn thuần gọi tên hệ thống)."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 19: Một công ty quảng cáo sử dụng AI để phân tích dữ liệu mạng xã hội và hành vi lướt web của người dùng, từ đó tạo ra những quảng cáo \"nhắm mục tiêu\" cá nhân hóa cao. Nếu không có các quy định chặt chẽ, việc làm này dễ vi phạm nguyên tắc đạo đức số nào?",
+            options: [
+                "A. Quyền được giáo dục.",
+                "B. Quyền được giải trí.",
+                "C. Quyền Riêng tư dữ liệu cá nhân.",
+                "D. Quyền được có việc làm."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 20: Hãy đề xuất một giải pháp đạo đức và kĩ thuật để giải quyết vấn đề \"định kiến/thiên vị\" (bias) trong các mô hình AI (ví dụ: mô hình nhận dạng khuôn mặt hoạt động kém hiệu quả với một nhóm chủng tộc nhất định).",
+            options: [
+                "A. Sử dụng thuật toán đơn giản hơn, không cần dữ liệu.",
+                "B. Đảm bảo dữ liệu huấn luyện đa dạng, cân bằng và đại diện cho mọi nhóm đối tượng.",
+                "C. Giới hạn AI chỉ hoạt động trong môi trường có kiểm soát.",
+                "D. Chấp nhận sự thiên vị vì AI không thể hoàn hảo."
+            ],
+            correct: 1 // B
+        },
+{
+            type: "mcq",
+            question: "Câu 21: Thiết bị nào dùng để kết nối trực tiếp các máy tính trong cùng một mạng LAN và hoạt động ở tầng vật lí (Physical Layer) của mô hình OSI?",
+            options: [
+                "A. Router.",
+                "B. Switch (Bộ chuyển mạch).",
+                "C. Hub (Bộ tập trung).",
+                "D. Modem."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 22: Thiết bị nào có khả năng chuyển tiếp dữ liệu đến cổng (port) đích chính xác dựa vào địa chỉ MAC (Media Access Control Address)?",
+            options: [
+                "A. Hub.",
+                "B. Repeater (Bộ lặp).",
+                "C. Switch (Bộ chuyển mạch).",
+                "D. Firewall (Tường lửa)."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 23: Chức năng chính của Router (Bộ định tuyến) là gì?",
+            options: [
+                "A. Chuyển đổi tín hiệu tương tự sang tín hiệu số.",
+                "B. Cung cấp kết nối không dây cho các thiết bị.",
+                "C. Chọn đường đi (định tuyến) cho các gói tin giữa các mạng khác nhau (Inter-network).",
+                "D. Khuếch đại tín hiệu mạng trong cùng một đoạn dây cáp."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 24: Thiết bị nào thực hiện chức năng chính là chuyển đổi tín hiệu số (từ máy tính) sang tín hiệu tương tự (trên đường truyền điện thoại/cáp) và ngược lại?",
+            options: [
+                "A. Repeater.",
+                "B. Router.",
+                "C. Modem.",
+                "D. Switch."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 25: Tại sao trong một mạng LAN hiện đại, người ta ưu tiên sử dụng Switch thay vì Hub?",
+            options: [
+                "A. Switch rẻ hơn Hub.",
+                "B. Switch có khả năng định tuyến gói tin qua Internet.",
+                "C. Switch giảm thiểu va chạm (collision) bằng cách gửi gói tin đến cổng đích cụ thể.",
+                "D. Hub tiêu thụ ít năng lượng hơn Switch."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 26: Nếu bạn muốn thiết lập một mạng không dây (Wi-Fi) trong nhà, thiết bị nào là bắt buộc để các thiết bị di động có thể kết nối Internet?",
+            options: [
+                "A. Hub 10/100 Mbps.",
+                "B. Repeater.",
+                "C. Thiết bị phát sóng Wi-Fi (Access Point/Wireless Router).",
+                "D. Chỉ cần máy tính có card mạng."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 27: Khi một máy tính trong mạng gia đình muốn truy cập một trang web trên Internet, gói tin dữ liệu phải đi qua thiết bị nào cuối cùng trong nhà bạn trước khi ra ngoài mạng của nhà cung cấp dịch vụ Internet (ISP)?",
+            options: [
+                "A. Switch.",
+                "B. Modem/Router (Thiết bị gateway).",
+                "C. Repeater.",
+                "D. Hub."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 28: Một công ty có hai phòng ban cần cách li mạng hoàn toàn, nhưng cả hai đều cần truy cập Internet. Kĩ sư mạng nên sử dụng thiết bị nào để quản lí và kết nối hai mạng LAN riêng biệt này với nhau và với Internet?",
+            options: [
+                "A. Hub, vì nó đơn giản.",
+                "B. Router, vì nó có khả năng phân đoạn mạng (subnet) và định tuyến giữa các mạng.",
+                "C. Repeater, để khuếch đại tín hiệu.",
+                "D. Modem, để chuyển đổi tín hiệu."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 29: Trong một tòa nhà lớn, tín hiệu Wi-Fi bị yếu ở các tầng xa Router. Giải pháp kĩ thuật đơn giản nhất để mở rộng vùng phủ sóng Wi-Fi là gì?",
+            options: [
+                "A. Thay Router bằng Switch.",
+                "B. Thêm một hoặc nhiều thiết bị Repeater/Access Point ở các vị trí có tín hiệu yếu.",
+                "C. Chuyển toàn bộ sang mạng cáp quang.",
+                "D. Tắt tất cả các thiết bị mạng khác."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 30: Một sinh viên thiết kế một mạng lớp học gồm 20 máy tính và 1 máy chủ, tất cả cần giao tiếp nội bộ và truy cập Internet. Sinh viên nên lựa chọn cấu hình thiết bị mạng hiệu quả và tiết kiệm chi phí nhất nào?",
+            options: [
+                "A. 1 Hub và 1 Modem.",
+                "B. 1 Switch và 1 Router/Wireless Router (tích hợp Modem nếu cần).",
+                "C. 20 Repeater và 1 Modem.",
+                "D. 1 Router và 20 card mạng không dây."
+            ],
+            correct: 1 // B
+        },
+	{
+            type: "mcq",
+            question: "Câu 31: Giao thức nào chịu trách nhiệm truyền tải các trang web (siêu văn bản) giữa máy chủ và trình duyệt web?",
+            options: [
+                "A. SMTP.",
+                "B. FTP.",
+                "C. HTTP/HTTPS.",
+                "D. TCP."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 32: Giao thức nào được sử dụng để gửi thư điện tử (email) từ máy khách đến máy chủ hoặc giữa các máy chủ mail?",
+            options: [
+                "A. POP3.",
+                "B. IMAP.",
+                "C. SMTP (Simple Mail Transfer Protocol).",
+                "D. HTTP."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 33: Giao thức nào hoạt động ở tầng giao vận (Transport Layer) và cung cấp dịch vụ truyền dữ liệu có độ tin cậy cao (đảm bảo gói tin đến nơi, có cơ chế kiểm soát lỗi và truyền lại)?",
+            options: [
+                "A. IP.",
+                "B. UDP.",
+                "C. TCP (Transmission Control Protocol).",
+                "D. HTTP."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 34: Địa chỉ nào được dùng để xác định duy nhất một thiết bị mạng tại tầng mạng (Network Layer) và được Router sử dụng để định tuyến gói tin?",
+            options: [
+                "A. Địa chỉ MAC.",
+                "B. Địa chỉ IP.",
+                "C. Địa chỉ cổng (Port).",
+                "D. Tên miền (Domain Name)."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 35: Sự khác biệt cơ bản giữa giao thức TCP và UDP là gì?",
+            options: [
+                "A. TCP chỉ dùng cho mạng không dây, UDP dùng cho mạng có dây.",
+                "B. TCP không tin cậy, UDP tin cậy.",
+                "C. TCP có cơ chế kiểm soát lỗi, đảm bảo gói tin đến nơi (tin cậy); UDP không có (không tin cậy) nhưng nhanh hơn.",
+                "D. TCP chỉ dùng cho web, UDP dùng cho email."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 36: Tại sao các ứng dụng truyền phát trực tuyến (streaming) như video, game online thường ưu tiên sử dụng giao thức UDP thay vì TCP?",
+            options: [
+                "A. UDP bảo mật hơn TCP.",
+                "B. UDP truyền dữ liệu nhanh hơn và chấp nhận việc mất một vài gói tin để đảm bảo tính thời gian thực (real-time).",
+                "C. UDP hỗ trợ nhiều máy chủ hơn TCP.",
+                "D. UDP có cơ chế truyền lại khi gói tin bị mất."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 37: Vai trò của giao thức DNS (Domain Name System) là gì trong quá trình truy cập web?",
+            options: [
+                "A. Mã hóa dữ liệu truyền đi.",
+                "B. Định tuyến gói tin qua Internet.",
+                "C. Chuyển đổi tên miền (ví dụ: google.com) thành địa chỉ IP tương ứng (ví dụ: 142.250.190.46).",
+                "D. Quản lí tài khoản người dùng."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 38: Một học sinh gửi một file bài tập lớn qua email. Giao thức nào được sử dụng để đảm bảo file đó được tải về máy tính của giáo viên một cách toàn vẹn sau khi đã gửi đi?",
+            options: [
+                "A. SMTP (chỉ để gửi).",
+                "B. HTTP (dùng cho web).",
+                "C. POP3 hoặc IMAP (dùng để truy xuất/tải email từ Server).",
+                "D. DNS (dùng để phân giải tên)."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 39: Khi một máy tính kết nối vào một mạng Wi-Fi mới, nó thường nhận được một địa chỉ IP tự động. Giao thức nào chịu trách nhiệm cho việc cấp phát địa chỉ IP, Subnet Mask và Gateway tự động này?",
+            options: [
+                "A. ARP (Address Resolution Protocol).",
+                "B. DHCP (Dynamic Host Configuration Protocol).",
+                "C. ICMP (Internet Control Message Protocol).",
+                "D. FTP (File Transfer Protocol)."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 40: Giả sử bạn truy cập trang web ngân hàng. Bạn thấy địa chỉ là https://.... Việc sử dụng giao thức HTTPS thay vì HTTP mang lại lợi ích kĩ thuật và đạo đức số nào quan trọng nhất?",
+            options: [
+                "A. Tải trang web nhanh hơn.",
+                "B. Tiêu thụ ít tài nguyên hơn.",
+                "C. Mã hóa dữ liệu truyền tải (Encryption), bảo vệ thông tin riêng tư (tên đăng nhập, mật khẩu) khỏi bị nghe lén (đạo đức số).",
+                "D. Chỉ dùng cho các trang web lớn."
+            ],
+            correct: 2 // C
+        },
+{
+            type: "mcq",
+            question: "Câu 41: Hành vi nào sau đây được xem là không phù hợp trong giao tiếp trên mạng xã hội?",
+            options: [
+                "A. Sử dụng ngôn ngữ lịch sự, tôn trọng.",
+                "B. Kiểm tra lại thông tin trước khi chia sẻ.",
+                "C. Sử dụng từ ngữ tục tĩu, công kích cá nhân (chửi bới).",
+                "D. Tôn trọng ý kiến khác biệt."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 42: Lừa đảo (Phishing) qua email hoặc tin nhắn là hành vi vi phạm đạo đức số nào?",
+            options: [
+                "A. Không sử dụng tiếng Việt.",
+                "B. Xâm phạm tài sản và quyền lợi của người khác.",
+                "C. Sử dụng quá nhiều biểu tượng cảm xúc.",
+                "D. Tải ảnh lên mạng xã hội."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 43: Để bảo vệ thông tin cá nhân trên mạng, hành động nào là cần thiết nhất?",
+            options: [
+                "A. Luôn sử dụng mạng Wi-Fi công cộng.",
+                "B. Không chia sẻ mật khẩu và các thông tin nhạy cảm (số CCCD, tài khoản ngân hàng).",
+                "C. Đặt ảnh đại diện là ảnh thật.",
+                "D. Đăng xuất khỏi mọi tài khoản sau 24 giờ."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 44: Khái niệm nào mô tả việc sử dụng công nghệ thông tin để quấy rối, bắt nạt hoặc làm nhục người khác?",
+            options: [
+                "A. Chia sẻ (Sharing).",
+                "B. Bắt nạt trên mạng (Cyberbullying).",
+                "C. Quảng cáo (Advertising).",
+                "D. Giao tiếp (Communication)."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 45: Vì sao việc chia sẻ thông tin cá nhân của người khác (ảnh, địa chỉ, số điện thoại) lên mạng xã hội mà không có sự đồng ý của họ là hành vi vi phạm đạo đức?",
+            options: [
+                "A. Làm tăng lượng dữ liệu trên Internet.",
+                "B. Gây lãng phí băng thông.",
+                "C. Vi phạm nghiêm trọng quyền riêng tư (privacy) của cá nhân.",
+                "D. Làm cho trang web tải chậm."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 46: Trong một diễn đàn học tập trực tuyến, nếu có người dùng đăng tải một nội dung gây hiểu lầm hoặc sai sự thật (tin giả), hành động đúng đắn và có trách nhiệm của bạn là gì?",
+            options: [
+                "A. Tán thành và chia sẻ ngay lập tức.",
+                "B. Lờ đi, không quan tâm.",
+                "C. Kiểm chứng thông tin từ các nguồn đáng tin cậy và báo cáo (report) nội dung đó nếu là tin giả độc hại.",
+                "D. Bình luận xúc phạm người đăng."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 47: Mã hóa (Encryption) dữ liệu có vai trò như thế nào trong đạo đức và bảo mật thông tin trên mạng?",
+            options: [
+                "A. Giúp tăng tốc độ Internet.",
+                "B. Đảm bảo rằng chỉ những người có khóa giải mã mới đọc được nội dung, bảo vệ quyền riêng tư và bí mật.",
+                "C. Chỉ áp dụng cho văn bản, không áp dụng cho ảnh.",
+                "D. Giảm thiểu chi phí cho nhà cung cấp dịch vụ Internet."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 48: Tình huống: Một người bạn gửi cho bạn một đường link lạ qua tin nhắn, nói rằng đó là một ứng dụng trúng thưởng. Bạn nên làm gì để đảm bảo an toàn?",
+            options: [
+                "A. Click vào link ngay lập tức và đăng nhập bằng tài khoản ngân hàng.",
+                "B. Bỏ qua tin nhắn đó.",
+                "C. Cảnh báo bạn đó, không click vào link, và kiểm tra tính xác thực của link (ví dụ: tìm kiếm tên ứng dụng/chương trình trúng thưởng đó trên Google).",
+                "D. Chuyển tiếp link đó cho 10 người bạn khác."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 49: Khi tham gia một cuộc thảo luận nhóm trực tuyến (ví dụ: Zalo, Discord), bạn nhận thấy một thành viên bị bắt nạt và xúc phạm. Hành động nào sau đây thể hiện trách nhiệm công dân số?",
+            options: [
+                "A. Chụp màn hình và đăng lên trang cá nhân để chế giễu kẻ bắt nạt.",
+                "B. Im lặng vì không liên quan đến mình.",
+                "C. Lên tiếng phản đối hành vi bắt nạt một cách lịch sự, báo cáo (report) thành viên vi phạm cho người quản lí nhóm, và động viên nạn nhân.",
+                "D. Rời khỏi nhóm ngay lập tức."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 50: Bạn đang sử dụng Wi-Fi công cộng tại quán cà phê để kiểm tra email. Để bảo vệ dữ liệu, ngoài việc sử dụng HTTPS, hành động bảo mật kĩ thuật nào sau đây là quan trọng nhất?",
+            options: [
+                "A. Tắt Bluetooth.",
+                "B. Sử dụng mạng riêng ảo (VPN) để mã hóa toàn bộ lưu lượng truy cập.",
+                "C. Đặt điện thoại ở chế độ im lặng.",
+                "D. Đổi ảnh đại diện trên mạng xã hội."
+            ],
+            correct: 1 // B
+        },
+{
+            type: "mcq",
+            question: "Câu 51: Ngôn ngữ nào được sử dụng để định nghĩa cấu trúc và nội dung của một trang web?",
+            options: [
+                "A. CSS.",
+                "B. JavaScript.",
+                "C. HTML (HyperText Markup Language).",
+                "D. Python."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 52: Thẻ HTML cơ bản nào sau đây dùng để bao bọc toàn bộ nội dung của trang web, ngoại trừ phần khai báo?",
+            options: [
+                "A. <head>",
+                "B. <title>",
+                "C. <html>",
+                "D. <body>"
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 53: Phần nào của tài liệu HTML chứa các thông tin như tiêu đề trang (hiển thị trên thanh tab) và liên kết đến các tệp CSS/JavaScript, nhưng không hiển thị trực tiếp lên trình duyệt?",
+            options: [
+                "A. <body>",
+                "B. <head>",
+                "C. <footer>",
+                "D. <header>"
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 54: Thẻ nào sau đây được sử dụng để hiển thị một đoạn văn bản (Paragraph) trên trang web?",
+            options: [
+                "A. <h1>",
+                "B. <a>",
+                "C. <img>",
+                "D. <p>"
+            ],
+            correct: 3 // D
+        },
+        {
+            type: "mcq",
+            question: "Câu 55: Trong HTML, tại sao cần sử dụng các thẻ tiêu đề từ <h1> đến <h6>?",
+            options: [
+                "A. Chỉ để làm cho văn bản có kích thước lớn hơn.",
+                "B. Để tạo ra cấu trúc nội dung có thứ bậc, giúp công cụ tìm kiếm (SEO) và người dùng hiểu được tầm quan trọng của các phần.",
+                "C. Vì các thẻ này là bắt buộc cho mọi trang web.",
+                "D. Để thay thế cho CSS."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 56: Sự khác biệt cơ bản giữa thẻ cặp (ví dụ: <p>...</p>) và thẻ đơn (ví dụ: <br>) là gì?",
+            options: [
+                "A. Thẻ đơn luôn nằm trong thẻ cặp.",
+                "B. Thẻ cặp chứa nội dung và có thẻ đóng; thẻ đơn không chứa nội dung và không cần thẻ đóng.",
+                "C. Thẻ cặp chỉ dùng cho văn bản, thẻ đơn chỉ dùng cho hình ảnh.",
+                "D. Thẻ đơn hoạt động ở <head>, thẻ cặp hoạt động ở <body>."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 57: Nếu một trang web chỉ có thẻ <body> mà thiếu thẻ <head>, điều gì sẽ xảy ra?",
+            options: [
+                "A. Trình duyệt sẽ báo lỗi và không hiển thị trang.",
+                "B. Trình duyệt vẫn hiển thị nội dung trong <body>, nhưng trang web sẽ thiếu các thông tin cấu hình quan trọng như tiêu đề tab, bộ kí tự, và liên kết CSS.",
+                "C. Nội dung <body> sẽ được hiển thị ở dạng mã HTML.",
+                "D. Trang web sẽ tự động chuyển sang màu đen trắng."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 58: Để tạo cấu trúc một tài liệu HTML hợp lệ và theo quy tắc, bạn cần bắt đầu tài liệu bằng khai báo nào?",
+            options: [
+                "A. <html>",
+                "B. <head>",
+                "C. <title>Trang web</title>",
+                "D. <!DOCTYPE html>"
+            ],
+            correct: 3 // D
+        },
+        {
+            type: "mcq",
+            question: "Câu 59: Để đặt tiêu đề của trang web (hiển thị trên thanh tab của trình duyệt) là \"Trang chủ\", bạn phải đặt thẻ và nội dung nào vào trong phần <head>?",
+            options: [
+                "A. <p>Trang chủ</p>",
+                "B. <h1>Trang chủ</h1>",
+                "C. <title>Trang chủ</title>",
+                "D. <header>Trang chủ</header>"
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 60: Trong một trang web phức tạp, tại sao người ta thường đặt liên kết đến các tệp JavaScript ở cuối thẻ <body> (thay vì trong <head>)?",
+            options: [
+                "A. Vì JavaScript phải được thực thi trước HTML.",
+                "B. Để đảm bảo trình duyệt tải và hiển thị nội dung HTML trước, tránh bị chặn hiển thị bởi quá trình tải và xử lí JavaScript.",
+                "C. Để giúp công cụ tìm kiếm đọc dễ hơn.",
+                "D. Đây là quy tắc bắt buộc của W3C."
+            ],
+            correct: 1 // B
+        },
+{
+            type: "mcq",
+            question: "Câu 61: Thuộc tính nào của thẻ <a> được sử dụng để xác định địa chỉ URL mà liên kết sẽ dẫn tới?",
+            options: [
+                "A. name",
+                "B. id",
+                "C. href",
+                "D. src"
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 62: Thẻ HTML nào sau đây được dùng để in đậm (bold) một đoạn văn bản và mang ý nghĩa nhấn mạnh (strong importance)?",
+            options: [
+                "A. <i>",
+                "B. <strong>",
+                "C. <u>",
+                "D. <mark>"
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 63: Thẻ nào dùng để tạo một ngắt dòng (xuống dòng) mà không bắt đầu một đoạn văn mới?",
+            options: [
+                "A. <p>",
+                "B. <hr>",
+                "C. <br>",
+                "D. <div>"
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 64: Thẻ nào sau đây được sử dụng để tạo một đường kẻ ngang (Horizontal Rule) chia cách nội dung?",
+            options: [
+                "A. <br>",
+                "B. <p>",
+                "C. <div>",
+                "D. <hr>"
+            ],
+            correct: 3 // D
+        },
+        {
+            type: "mcq",
+            question: "Câu 65: Tại sao nên sử dụng thẻ ngữ nghĩa như <strong> hoặc <em> (in nghiêng nhấn mạnh) thay vì các thẻ định dạng trực tiếp như <b> hoặc <i>?",
+            options: [
+                "A. Các thẻ ngữ nghĩa cũ hơn.",
+                "B. Các thẻ ngữ nghĩa cung cấp ý nghĩa (semantic meaning) cho văn bản, giúp trình duyệt, công cụ tìm kiếm và trình đọc màn hình hiểu rõ hơn tầm quan trọng của nội dung.",
+                "C. <b> và <i> đã bị loại bỏ hoàn toàn.",
+                "D. Thẻ ngữ nghĩa hiển thị văn bản lớn hơn."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 66: Nếu muốn hiển thị một đoạn văn bản ở định dạng chỉ mục dưới (Subscript), ví dụ: H₂O, bạn phải sử dụng thẻ nào để định dạng số 2?",
+            options: [
+                "A. <sup>",
+                "B. <strong>",
+                "C. <i>",
+                "D. <sub>"
+            ],
+            correct: 3 // D
+        },
+        {
+            type: "mcq",
+            question: "Câu 67: Kí tự đặc biệt &nbsp; trong HTML được sử dụng để làm gì?",
+            options: [
+                "A. Thay thế cho thẻ <p>.",
+                "B. Tạo ra một khoảng trắng không ngắt dòng (Non-breaking space).",
+                "C. Bắt đầu một liên kết.",
+                "D. Kết thúc một dòng."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 68: Để tạo một dòng chữ có định dạng gạch ngang (Strikethrough), chỉ ra rằng nội dung đã bị loại bỏ, bạn nên sử dụng thẻ nào theo chuẩn HTML5?",
+            options: [
+                "A. <b>",
+                "B. <mark>",
+                "C. <del> (Deleted text)",
+                "D. <hr>"
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 69: Bạn muốn hiển thị một đoạn mã lập trình ngắn (print(\"Hello\")) trong văn bản. Thẻ nào sau đây phù hợp nhất để giữ nguyên định dạng (font chữ cố định) và phân biệt nó với văn bản thường?",
+            options: [
+                "A. <p>",
+                "B. <em>",
+                "C. <code>",
+                "D. <q>"
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 70: Bạn đang tạo một liên kết. Bạn muốn khi người dùng click vào, trang web đích sẽ được mở ra ở một cửa sổ/tab mới. Bạn cần bổ sung thuộc tính nào vào thẻ <a>?",
+            options: [
+                "A. href=\"url\"",
+                "B. rel=\"noopener\"",
+                "C. target=\"_blank\"",
+                "D. id=\"new\""
+            ],
+            correct: 2 // C
+        },
+{
+            type: "mcq",
+            question: "Câu 71: Thẻ nào sau đây được dùng để bắt đầu một danh sách không có thứ tự (Unordered List)?",
+            options: [
+                "A. <ol>",
+                "B. <li>",
+                "C. <dl>",
+                "D. <ul>"
+            ],
+            correct: 3 // D
+        },
+        {
+            type: "mcq",
+            question: "Câu 72: Thẻ nào được sử dụng để định nghĩa một mục (item) trong cả danh sách có thứ tự và không có thứ tự?",
+            options: [
+                "A. <ul>",
+                "B. <dt>",
+                "C. <li> (List Item)",
+                "D. <ol>"
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 73: Thẻ nào sau đây dùng để tạo một danh sách có thứ tự (Ordered List) với các mục được đánh số tự động?",
+            options: [
+                "A. <ul>",
+                "B. <ol>",
+                "C. <li>",
+                "D. <dl>"
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 74: Trong cấu trúc bảng HTML, thẻ nào dùng để xác định tiêu đề (header) của một cột?",
+            options: [
+                "A. <tr>",
+                "B. <td>",
+                "C. <table>",
+                "D. <th> (Table Header)"
+            ],
+            correct: 3 // D
+        },
+        {
+            type: "mcq",
+            question: "Câu 75: Khi tạo bảng, thẻ <tr> có chức năng gì?",
+            options: [
+                "A. Xác định một ô dữ liệu trong bảng.",
+                "B. Xác định một hàng (row) trong bảng.",
+                "C. Xác định tiêu đề bảng.",
+                "D. Xác định toàn bộ bảng."
+            ],
+            correct: 1 // B
+        },
+        {
+            type: "mcq",
+            question: "Câu 76: Để tạo một danh sách có thứ tự mà các mục được đánh số bằng chữ cái La Mã in hoa (I, II, III, ...), bạn cần thêm thuộc tính nào vào thẻ <ol>?",
+            options: [
+                "A. start=\"I\"",
+                "B. type=\"1\"",
+                "C. type=\"a\"",
+                "D. type=\"I\""
+            ],
+            correct: 3 // D
+        },
+        {
+            type: "mcq",
+            question: "Câu 77: Để làm cho một ô dữ liệu (<td> hoặc <th>) trong bảng kéo dài ra qua nhiều cột, bạn sử dụng thuộc tính nào?",
+            options: [
+                "A. rowspan",
+                "B. width",
+                "C. height",
+                "D. colspan"
+            ],
+            correct: 3 // D
+        },
+        {
+            type: "mcq",
+            question: "Câu 78: Tình huống: Bạn cần tạo một danh sách các công thức nấu ăn. Mỗi công thức cần có tên (ví dụ: \"Phở\") và mô tả ngắn gọn (ví dụ: \"Món ăn truyền thống của Việt Nam\"). Loại danh sách HTML nào phù hợp nhất?",
+            options: [
+                "A. Danh sách không thứ tự (<ul>).",
+                "B. Danh sách có thứ tự (<ol>).",
+                "C. Danh sách định nghĩa (<dl>, dùng <dt> cho tên và <dd> cho mô tả).",
+                "D. Chỉ dùng thẻ <p>."
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 79: Bạn muốn tạo một bảng, trong đó ô đầu tiên của hàng thứ nhất kéo dài xuống hai hàng. Bạn cần bổ sung thuộc tính nào vào thẻ <th> hoặc <td> của ô đó?",
+            options: [
+                "A. colspan=\"2\"",
+                "B. cellpadding=\"2\"",
+                "C. rowspan=\"2\"",
+                "D. align=\"bottom\""
+            ],
+            correct: 2 // C
+        },
+        {
+            type: "mcq",
+            question: "Câu 80: Khi thiết kế một bảng dữ liệu lớn, việc sử dụng các thẻ <thead>, <tbody>, và <tfoot> mang lại lợi ích gì?",
+            options: [
+                "A. Bảng hiển thị đẹp hơn.",
+                "B. Cung cấp cấu trúc ngữ nghĩa cho bảng, giúp trình duyệt có thể cuộn phần <tbody> trong khi giữ nguyên <thead> và <tfoot>, và hỗ trợ in ấn tốt hơn.",
+                "C. Bắt buộc phải có trong mọi bảng.",
+                "D. Giúp giảm dung lượng file HTML."
+            ],
+            correct: 1 // B
+        },
+	{
+  type: "mcq",
+  question: "Câu 81: Cú pháp cơ bản để tạo một siêu liên kết (Hyperlink) trong HTML là gì?",
+  options: [
+    "A. <link url=\"địa chỉ\">Tên liên kết</link>",
+    "B. <a href=\"địa chỉ URL\">Văn bản liên kết</a>",
+    "C. <p link=\"địa chỉ\">Văn bản liên kết</p>",
+    "D. <hyperlink src=\"địa chỉ\">Tên</hyperlink>"
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 82: Để liên kết đến một địa chỉ email (mở ứng dụng mail của người dùng), bạn cần sử dụng giao thức nào trong thuộc tính href?",
+  options: [
+    "A. http:",
+    "B. ftp:",
+    "C. mailto:",
+    "D. tel:"
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 83: Thuộc tính nào của thẻ <a> được sử dụng để chỉ định nơi trang liên kết sẽ được mở (ví dụ: mở trong tab mới)?",
+  options: [
+    "A. href",
+    "B. rel",
+    "C. id",
+    "D. target"
+  ],
+  correct: 3 // D
+},
+{
+  type: "mcq",
+  question: "Câu 84: Để tạo một liên kết nội bộ (Anchor Link) đến một phần tử cụ thể trên cùng một trang (ví dụ: mục \"Đầu trang\"), bạn cần làm gì với phần tử đích?",
+  options: [
+    "A. Thêm thuộc tính src cho nó.",
+    "B. Thêm thuộc tính id cho nó.",
+    "C. Đặt nó trong thẻ <div>.",
+    "D. Gắn thẻ <p> cho nó."
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 85: Để tạo liên kết nội bộ đến một phần tử có id=\"phan_cuoi\" trên cùng một trang, giá trị của thuộc tính href sẽ là gì?",
+  options: [
+    "A. href=\"phan_cuoi\"",
+    "B. href=\"file.html#phan_cuoi\"",
+    "C. href=\"http://#phan_cuoi\"",
+    "D. href=\"#phan_cuoi\""
+  ],
+  correct: 3 // D
+},
+{
+  type: "mcq",
+  question: "Câu 86: Khi tạo liên kết đến một trang web trong cùng một thư mục (ví dụ: gioithieu.html), bạn nên sử dụng đường dẫn nào trong thuộc tính href?",
+  options: [
+    "A. Đường dẫn tuyệt đối (http://...).",
+    "B. Đường dẫn tương đối (gioithieu.html).",
+    "C. Giao thức ftp:.",
+    "D. Đường dẫn tới thư mục gốc (/gioithieu.html)."
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 87: Khi một liên kết được tạo ra với target=\"_blank\", vì sao các lập trình viên thường khuyên nên bổ sung thuộc tính rel=\"noopener noreferrer\"?",
+  options: [
+    "A. Giúp liên kết hiển thị đẹp hơn.",
+    "B. Giúp trang đích tải nhanh hơn.",
+    "C. Là biện pháp bảo mật, ngăn trang đích có thể truy cập hoặc thao túng trang gốc (trang web của bạn).",
+    "D. Là yêu cầu bắt buộc của SEO."
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 88: Giả sử trang web hiện tại là https://tenmiencuaban.com/trang/baiviet.html. Để tạo liên kết đến một file ảnh có đường dẫn là /images/logo.png (bắt đầu từ thư mục gốc của tên miền), bạn phải sử dụng loại đường dẫn nào?",
+  options: [
+    "A. Đường dẫn tương đối (../images/logo.png).",
+    "B. Đường dẫn tương đối (logo.png).",
+    "C. Đường dẫn tuyệt đối từ gốc (/images/logo.png).",
+    "D. Đường dẫn đầy đủ (https://tenmiencuaban.com/trang/images/logo.png)."
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 89: Bạn muốn người dùng có thể tải về một file PDF (huongdan.pdf) khi click vào liên kết. Bạn nên thêm thuộc tính nào vào thẻ <a>?",
+  options: [
+    "A. target=\"_download\"",
+    "B. download (Thuộc tính HTML5)",
+    "C. type=\"pdf\"",
+    "D. rel=\"file\""
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 90: Trong bối cảnh bảo mật mạng và đạo đức số, nếu bạn phải liên kết đến một trang web bên ngoài không đáng tin cậy, bạn nên thêm thuộc tính nào để thể hiện trách nhiệm và bảo vệ trang web của mình?",
+  options: [
+    "A. target=\"_blank\"",
+    "B. href đầy đủ.",
+    "C. rel=\"nofollow\" (Ngăn công cụ tìm kiếm \"tin tưởng\" và chuyển quyền lực trang web đến trang đích).",
+    "D. id=\"external\""
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 91: Thẻ HTML nào được sử dụng để chèn hình ảnh vào trang web?",
+  options: [
+    "A. <video>",
+    "B. <link>",
+    "C. <img>",
+    "D. <source>"
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 92: Thuộc tính nào của thẻ <img> là bắt buộc và dùng để chỉ định đường dẫn đến tệp hình ảnh?",
+  options: [
+    "A. alt",
+    "B. width",
+    "C. src",
+    "D. title"
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 93: Thuộc tính alt (Alternate text) của thẻ <img> có vai trò gì?",
+  options: [
+    "A. Đặt tên file hình ảnh.",
+    "B. Cung cấp văn bản thay thế nếu hình ảnh không tải được, quan trọng cho SEO và người dùng khiếm thị.",
+    "C. Đặt kích thước cho hình ảnh.",
+    "D. Hiển thị thông tin khi di chuột qua hình ảnh."
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 94: Thẻ nào được sử dụng để nhúng một đoạn video vào trang web theo chuẩn HTML5?",
+  options: [
+    "A. <img>",
+    "B. <audio>",
+    "C. <source>",
+    "D. <video>"
+  ],
+  correct: 3 // D
+},
+{
+  type: "mcq",
+  question: "Câu 95: Để hiển thị các điều khiển phát, tạm dừng và âm lượng cho một đoạn video được nhúng bằng thẻ <video>, bạn cần thêm thuộc tính nào?",
+  options: [
+    "A. autoplay",
+    "B. controls",
+    "C. loop",
+    "D. muted"
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 96: Thẻ <iframe> (Inline Frame) được sử dụng để làm gì?",
+  options: [
+    "A. Tạo khung cho hình ảnh.",
+    "B. Nhúng một trang web (hoặc nội dung khác) từ một nguồn khác vào bên trong trang web hiện tại.",
+    "C. Chia trang web thành nhiều cột.",
+    "D. Định nghĩa vùng đầu trang."
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 97: Nếu bạn nhúng một tệp âm thanh (ví dụ: mp3) bằng thẻ <audio>, điều gì sẽ xảy ra nếu bạn không thêm thuộc tính controls?",
+  options: [
+    "A. Âm thanh sẽ tự động phát.",
+    "B. Âm thanh sẽ được tải, nhưng người dùng không có công cụ để phát, tạm dừng hoặc điều chỉnh âm lượng.",
+    "C. Trang web sẽ bị lỗi.",
+    "D. Âm thanh sẽ lặp lại vô tận."
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 98: Bạn muốn chèn một bản đồ tương tác của Google Maps vào trang web. Thẻ HTML nào là phù hợp nhất để thực hiện việc này?",
+  options: [
+    "A. Thẻ <embed>.",
+    "B. Thẻ <video>.",
+    "C. Thẻ <iframe>.",
+    "D. Thẻ <image>."
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 99: Giả sử bạn muốn một đoạn video tự động phát (autoplay) nhưng lại không muốn gây phiền hà cho người dùng bằng âm thanh lớn. Bạn cần kết hợp những thuộc tính nào trong thẻ <video>?",
+  options: [
+    "A. autoplay và controls",
+    "B. loop và muted",
+    "C. controls và autoplay",
+    "D. autoplay và muted (Vì nhiều trình duyệt hiện đại chặn autoplay nếu không có muted)"
+  ],
+  correct: 3 // D
+},
+{
+  type: "mcq",
+  question: "Câu 100: Việc nhúng nội dung từ bên ngoài (ví dụ: video YouTube, bản đồ) bằng thẻ <iframe> tiềm ẩn nguy cơ bảo mật và đạo đức số nào?",
+  options: [
+    "A. Làm tăng tốc độ tải trang.",
+    "B. Nguy cơ người dùng bị chuyển hướng sang trang khác.",
+    "C. Nguy cơ nhúng mã độc (Cross-Site Scripting - XSS) hoặc làm lộ thông tin cookie/session, đòi hỏi phải sử dụng các thuộc tính bảo mật như sandbox và allow (Vận dụng cao về bảo mật).",
+    "D. Làm cho hình ảnh bị mờ."
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 101: Thẻ HTML nào được sử dụng để tạo ra một biểu mẫu (Form) thu thập thông tin người dùng?",
+  options: [
+    "A. <table>",
+    "B. <form>",
+    "C. <input>",
+    "D. <submit>"
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 102: Thuộc tính nào của thẻ <form> xác định URL (hoặc tên file) nơi dữ liệu biểu mẫu sẽ được gửi đến để xử lí?",
+  options: [
+    "A. method",
+    "B. action",
+    "C. name",
+    "D. type"
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 103: Giá trị nào của thuộc tính method được sử dụng để gửi dữ liệu biểu mẫu một cách an toàn hơn (thường dùng cho dữ liệu nhạy cảm như mật khẩu) và không hiển thị dữ liệu trên URL?",
+  options: [
+    "A. GET",
+    "B. UPLOAD",
+    "C. ACTION",
+    "D. POST"
+  ],
+  correct: 3 // D
+},
+{
+  type: "mcq",
+  question: "Câu 104: Để tạo một ô nhập liệu cho phép người dùng nhập mật khẩu, bạn phải đặt thuộc tính type của thẻ <input> là gì?",
+  options: [
+    "A. text",
+    "B. number",
+    "C. password",
+    "D. submit"
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 105: Khi người dùng điền vào biểu mẫu và nhấn nút Gửi (Submit), nếu thuộc tính method được đặt là GET, điều gì sẽ xảy ra?",
+  options: [
+    "A. Dữ liệu sẽ được gửi qua email.",
+    "B. Dữ liệu sẽ được gắn vào URL dưới dạng tham số (query string).",
+    "C. Dữ liệu sẽ được mã hóa.",
+    "D. Biểu mẫu sẽ bị xóa ngay lập tức."
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 106: Thẻ <textarea> được sử dụng để làm gì?",
+  options: [
+    "A. Tạo ra một ô nhập liệu cho một dòng văn bản.",
+    "B. Tạo ra một vùng nhập liệu cho một đoạn văn bản (nhiều dòng).",
+    "C. Hiển thị một đoạn mã code.",
+    "D. Định nghĩa một nút bấm."
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 107: Thuộc tính required trong thẻ <input> có vai trò gì?",
+  options: [
+    "A. Giúp trình duyệt điền thông tin tự động.",
+    "B. Yêu cầu người dùng phải điền thông tin vào ô đó trước khi gửi biểu mẫu (validation).",
+    "C. Chỉ áp dụng cho ô nhập mật khẩu.",
+    "D. Làm cho ô nhập liệu có màu đỏ."
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 108: Bạn cần tạo một nhóm các lựa chọn (ví dụ: Giới tính), trong đó người dùng chỉ được chọn MỘT trong các lựa chọn đó. Loại <input type> nào phù hợp?",
+  options: [
+    "A. checkbox",
+    "B. text",
+    "C. submit",
+    "D. radio"
+  ],
+  correct: 3 // D
+},
+{
+  type: "mcq",
+  question: "Câu 109: Để gửi một file ảnh (ảnh.jpg) từ máy tính của người dùng lên máy chủ thông qua biểu mẫu, bạn cần đặt thuộc tính enctype của thẻ <form> là gì?",
+  options: [
+    "A. text/plain",
+    "B. application/x-www-form-urlencoded",
+    "C. image/jpeg",
+    "D. multipart/form-data"
+  ],
+  correct: 3 // D
+},
+{
+  type: "mcq",
+  question: "Câu 110: Trong một biểu mẫu đăng kí, để bảo vệ quyền riêng tư của người dùng, bạn phải thu thập thông tin nào?",
+  options: [
+    "A. Thu thập tất cả thông tin có thể (tên, tuổi, địa chỉ, số CCCD, tài khoản ngân hàng).",
+    "B. Chỉ thu thập những thông tin thật sự cần thiết và giải thích rõ ràng mục đích sử dụng thông tin đó.",
+    "C. Thu thập thông tin nhưng không cần mã hóa.",
+    "D. Không cần thu thập bất cứ thông tin nào."
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 111: CSS là viết tắt của cụm từ nào?",
+  options: [
+    "A. Computer Style Sheets.",
+    "B. Creative Style Syntax.",
+    "C. Cascading Style Sheets.",
+    "D. Colorful Style Standards."
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 112: Vai trò chính của CSS là gì trong phát triển web?",
+  options: [
+    "A. Xây dựng cấu trúc và nội dung trang web.",
+    "B. Định dạng và trình bày giao diện (màu sắc, bố cục, font chữ) cho các phần tử HTML.",
+    "C. Xử lí các tương tác logic (lập trình).",
+    "D. Phân giải tên miền."
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 113: Cú pháp cơ bản của một quy tắc CSS bao gồm những thành phần nào?",
+  options: [
+    "A. Thẻ HTML và thuộc tính.",
+    "B. Bộ chọn (Selector), thuộc tính (Property) và giá trị (Value).",
+    "C. URL và tham số.",
+    "D. Tên hàm và tham số."
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 114: Phương pháp nào sau đây là cách tốt nhất để áp dụng CSS cho toàn bộ một trang web lớn?",
+  options: [
+    "A. Sử dụng tệp CSS bên ngoài (External Stylesheet) và liên kết bằng thẻ <link>.",
+    "B. Sử dụng CSS nội tuyến (Inline Styles) cho từng phần tử.",
+    "C. Sử dụng thẻ <style> trong phần <head> (Internal Stylesheet).",
+    "D. Dùng thuộc tính style cho thẻ <body>."
+  ],
+  correct: 0 // A
+},
+{
+  type: "mcq",
+  question: "Câu 115: Khi sử dụng tệp CSS bên ngoài (styles.css), bạn cần đặt thẻ liên kết nào vào phần <head> của tài liệu HTML?",
+  options: [
+    "A. <script src=\"styles.css\">",
+    "B. <style href=\"styles.css\">",
+    "C. <link rel=\"stylesheet\" href=\"styles.css\">",
+    "D. <a href=\"styles.css\">Style</a>"
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 116: Tính chất \"Cascading\" (Thứ bậc/Phân tầng) trong CSS có nghĩa là gì?",
+  options: [
+    "A. Các quy tắc CSS phải được viết theo thứ tự bảng chữ cái.",
+    "B. Nếu có nhiều quy tắc CSS cùng áp dụng cho một phần tử, hệ thống sẽ tuân theo một bộ quy tắc ưu tiên (ưu tiên tính cụ thể, rồi đến thứ tự khai báo).",
+    "C. CSS chỉ áp dụng cho các phần tử cha.",
+    "D. CSS phải được viết bằng nhiều ngôn ngữ khác nhau."
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 117: Nếu một phần tử HTML có đồng thời CSS nội tuyến (Inline Style) và CSS từ tệp bên ngoài, quy tắc CSS nào sẽ được áp dụng?",
+  options: [
+    "A. Quy tắc từ tệp bên ngoài.",
+    "B. Quy tắc từ tệp bên ngoài sẽ được áp dụng sau.",
+    "C. Quy tắc CSS nội tuyến sẽ có độ ưu tiên cao nhất và được áp dụng.",
+    "D. Trang web sẽ bị lỗi."
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 118: Để áp dụng một kiểu CSS cho duy nhất một phần tử trên trang web (ví dụ: một tiêu đề đặc biệt), bạn nên sử dụng bộ chọn (Selector) nào?",
+  options: [
+    "A. Bộ chọn thẻ (Element selector), ví dụ: h1.",
+    "B. Bộ chọn lớp (Class selector), ví dụ: .dac-biet.",
+    "C. Bộ chọn ID (ID selector), ví dụ: #tieu-de-chinh.",
+    "D. Bộ chọn thuộc tính."
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 119: Bạn muốn tất cả các đoạn văn bản có thêm viền màu xanh. Bạn sử dụng cú pháp CSS nào sau đây?",
+  options: [
+    "A. p { color: blue; }",
+    "B. p { background-color: blue; }",
+    "C. p { border: 1px solid blue; }",
+    "D. .blue { border: 1px solid blue; }"
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 120: Một lập trình viên muốn đảm bảo rằng một quy tắc CSS bắt buộc phải được áp dụng, bất kể có xung đột về tính cụ thể (specificity) hay thứ tự khai báo nào. Thuộc tính bổ sung nào phải được thêm vào khai báo giá trị?",
+  options: [
+    "A. !default",
+    "B. !important",
+    "C. !priority",
+    "D. !override"
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 121: Thuộc tính CSS nào được sử dụng để thay đổi màu chữ của một phần tử?",
+  options: [
+    "A. background-color",
+    "B. text-align",
+    "C. font-family",
+    "D. color"
+  ],
+  correct: 3 // D
+},
+{
+  type: "mcq",
+  question: "Câu 122: Để thay đổi kích thước chữ của một phần tử HTML, bạn sử dụng thuộc tính CSS nào?",
+  options: [
+    "A. font-weight",
+    "B. line-height",
+    "C. font-size",
+    "D. text-decoration"
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 123: Thuộc tính CSS nào dùng để định dạng kiểu chữ (Font Family), ví dụ: Arial, Times New Roman?",
+  options: [
+    "A. font-style",
+    "B. font-family",
+    "C. text-transform",
+    "D. text-shadow"
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 124: Thuộc tính CSS nào được dùng để căn chỉnh văn bản trong một phần tử (trái, phải, giữa, đều hai bên)?",
+  options: [
+    "A. vertical-align",
+    "B. font-align",
+    "C. text-align",
+    "D. text-justify"
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 125: Để làm cho văn bản trở nên in nghiêng (italic), bạn phải đặt giá trị nào cho thuộc tính font-style?",
+  options: [
+    "A. bold",
+    "B. underline",
+    "C. italic",
+    "D. normal"
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 126: Trong định dạng văn bản, thuộc tính line-height có chức năng gì?",
+  options: [
+    "A. Thay đổi khoảng cách giữa các chữ cái.",
+    "B. Xác định khoảng cách (chiều cao) giữa các dòng văn bản.",
+    "C. Xác định khoảng cách giữa các đoạn văn.",
+    "D. Xác định kích thước chữ."
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 127: Khi muốn in đậm văn bản, thuộc tính font-weight thường nhận những giá trị nào?",
+  options: [
+    "A. medium, large.",
+    "B. italic, normal.",
+    "C. bold, bolder, hoặc giá trị số như 700.",
+    "D. small, extra-large."
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 128: Bạn muốn tất cả văn bản trong thẻ <h1> đều được chuyển thành chữ in hoa (Uppercase). Bạn nên sử dụng khai báo CSS nào?",
+  options: [
+    "A. h1 { font-style: uppercase; }",
+    "B. h1 { font-weight: uppercase; }",
+    "C. h1 { text-transform: uppercase; }",
+    "D. h1 { text-decoration: uppercase; }"
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 129: Bạn muốn tạo hiệu ứng gạch chân (underline) cho một liên kết, nhưng chỉ khi người dùng di chuột qua liên kết đó. Bạn nên sử dụng bộ chọn giả lớp (Pseudo-class Selector) nào?",
+  options: [
+    "A. a:focus",
+    "B. a:hover",
+    "C. a:active",
+    "D. a:visited"
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 130: Bạn đang thiết kế một trang web. Bạn cần đảm bảo font chữ hiển thị tốt trên mọi hệ điều hành. Khi khai báo font-family: \"Custom Font\", Arial, sans-serif;, vai trò của sans-serif là gì?",
+  options: [
+    "A. Là font dự phòng nếu không tìm thấy \"Custom Font\" và Arial.",
+    "B. Là tên font bắt buộc.",
+    "C. Là thuộc tính chỉ dùng cho máy Mac.",
+    "D. Là font mặc định của trình duyệt."
+  ],
+  correct: 0 // A
+},
+{
+  type: "mcq",
+  question: "Câu 131: Thuộc tính CSS nào dùng để đặt màu nền (background color) cho một phần tử?",
+  options: [
+    "A. color",
+    "B. background-color",
+    "C. border-color",
+    "D. text-color"
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 132: Phương pháp nào sau đây không phải là cách hợp lệ để định nghĩa màu trong CSS?",
+  options: [
+    "A. Tên màu (ví dụ: red, blue).",
+    "B. Mã Hex (ví dụ: #FF0000).",
+    "C. Hàm RGB (ví dụ: rgb(255, 0, 0)).",
+    "D. Mã PIN (ví dụ: 12345)."
+  ],
+  correct: 3 // D
+},
+{
+  type: "mcq",
+  question: "Câu 133: Mã màu Hexadecimal nào sau đây đại diện cho màu trắng thuần khiết?",
+  options: [
+    "A. #000000",
+    "B. #FFFFFF",
+    "C. #00FF00",
+    "D. #CCC"
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 134: Hàm màu nào trong CSS cho phép bạn định nghĩa màu sắc kèm theo một kênh Alpha (độ trong suốt)?",
+  options: [
+    "A. RGB",
+    "B. HSL",
+    "C. RGBA hoặc HSLA",
+    "D. CMYK"
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 135: Trong cú pháp màu RGB, con số 255 đại diện cho điều gì?",
+  options: [
+    "A. Màu đen tuyệt đối.",
+    "B. Cường độ màu tối đa (100%) của kênh màu đó.",
+    "C. Độ trong suốt tối đa.",
+    "D. Độ trong suốt tối thiểu."
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 136: Mã màu Hex #333 là một mã rút gọn. Mã đầy đủ tương đương của nó là gì?",
+  options: [
+    "A. #000333",
+    "B. #333333",
+    "C. #303030",
+    "D. #330000"
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 137: Để đặt màu nền cho toàn bộ trang web (phần tử <body>) là màu xám nhạt với mã Hex #F5F5F5, bạn sử dụng cú pháp CSS nào?",
+  options: [
+    "A. html { color: #F5F5F5; }",
+    "B. body { background-image: #F5F5F5; }",
+    "C. body { background-color: #F5F5F5; }",
+    "D. #F5F5F5 { background-color: body; }"
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 138: Bạn muốn áp dụng một màu nền có độ trong suốt (opacity) 50% cho một phần tử, trong khi vẫn giữ nguyên độ đậm đặc của chữ bên trong. Bạn nên sử dụng phương pháp nào?",
+  options: [
+    "A. Dùng opacity: 0.5; cho phần tử.",
+    "B. Dùng background-color: rgb(255, 0, 0);",
+    "C. Dùng background-color: rgba(R, G, B, 0.5);",
+    "D. Dùng mã Hex 3 chữ số."
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 139: Bạn đang sử dụng màu nền là #0000FF (xanh dương). Để đảm bảo văn bản hiển thị rõ ràng và dễ đọc (đảm bảo khả năng tiếp cận), bạn nên chọn màu chữ nào?",
+  options: [
+    "A. #0000AA (Xanh dương đậm hơn).",
+    "B. #00FF00 (Xanh lá).",
+    "C. #FFFFFF (Trắng), vì độ tương phản cao.",
+    "D. #000000 (Đen)."
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 140: Trong thiết kế web hiện đại, việc sử dụng các thuộc tính màu như rgba() hoặc hsla() để đặt độ trong suốt nền thay vì dùng thuộc tính opacity mang lại lợi ích gì?",
+  options: [
+    "A. Tăng tốc độ tải trang.",
+    "B. Đảm bảo rằng độ trong suốt (opacity) chỉ áp dụng cho nền, không ảnh hưởng (làm mờ) đến nội dung (văn bản, hình ảnh) bên trong phần tử đó.",
+    "C. Bắt buộc phải dùng cho các trình duyệt cũ.",
+    "D. Tạo hiệu ứng 3D cho nền."
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 141: Thuộc tính CSS nào dùng để đặt chiều rộng của một phần tử?",
+  options: [
+    "A. height",
+    "B. size",
+    "C. width",
+    "D. length"
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 142: Trong mô hình hộp (Box Model) của CSS, thứ tự từ ngoài vào trong của các thành phần là gì?",
+  options: [
+    "A. Content, Padding, Border, Margin.",
+    "B. Margin, Border, Content, Padding.",
+    "C. Margin, Border, Padding, Content.",
+    "D. Border, Margin, Padding, Content."
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 143: Khoảng trống giữa nội dung của phần tử và đường viền (Border) được gọi là gì?",
+  options: [
+    "A. Margin (Lề ngoài).",
+    "B. Padding (Lề trong).",
+    "C. Content (Nội dung).",
+    "D. Width (Chiều rộng)."
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 144: Thuộc tính nào dùng để thiết lập đường viền (Border) cho một phần tử?",
+  options: [
+    "A. outline",
+    "B. border-style",
+    "C. border-color",
+    "D. border (Thuộc tính viết tắt)"
+  ],
+  correct: 3 // D
+},
+{
+  type: "mcq",
+  question: "Câu 145: Sự khác biệt cơ bản giữa Margin và Padding là gì?",
+  options: [
+    "A. Margin dùng cho văn bản, Padding dùng cho hình ảnh.",
+    "B. Margin tạo khoảng cách giữa các phần tử (bên ngoài border); Padding tạo khoảng cách giữa nội dung và border (bên trong border).",
+    "C. Padding có màu nền, Margin không có.",
+    "D. Margin chỉ dùng cho thẻ <div>."
+  ],
+  correct: 1 // B
+},
+{
+  type: "mcq",
+  question: "Câu 146: Trong cú pháp viết tắt margin: 10px 20px 30px 40px;, giá trị 30px tương ứng với cạnh nào của phần tử?",
+  options: [
+    "A. Trên (Top).",
+    "B. Phải (Right).",
+    "C. Dưới (Bottom).",
+    "D. Trái (Left)."
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 147: Để căn giữa (center) một phần tử cấp khối (Block-level element) theo chiều ngang trong phần tử cha, bạn cần đặt thuộc tính Margin như thế nào?",
+  options: [
+    "A. margin: 0;",
+    "B. margin-left: auto; margin-right: auto;",
+    "C. margin: 0 auto;",
+    "D. text-align: center;"
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 148: Bạn muốn tạo một nút bấm (Button) có các góc được bo tròn. Bạn nên sử dụng thuộc tính CSS nào?",
+  options: [
+    "A. border-width",
+    "B. border-style",
+    "C. border-radius",
+    "D. border-collapse"
+  ],
+  correct: 2 // C
+},
+{
+  type: "mcq",
+  question: "Câu 149: Bạn có một thẻ <div> với width: 200px và height: 100px. Bạn thêm padding: 10px và border: 2px solid black. Tổng chiều rộng thực tế của phần tử trên trang web là bao nhiêu?",
+  options: [
+    "A. 200px",
+    "B. 210px",
+    "C. 212px",
+    "D. 224px (200px (width) + 10px * 2 (padding) + 2px * 2 (border) = 224px)"
+  ],
+  correct: 3 // D
+},
+{
+  type: "mcq",
+  question: "Câu 150: Để tránh việc Padding và Border làm thay đổi kích thước cuối cùng của một phần tử (như trong Câu 149), bạn nên sử dụng thuộc tính CSS nào trong thiết kế hiện đại?",
+  options: [
+    "A. display: block;",
+    "B. overflow: hidden;",
+    "C. box-sizing: border-box; (Khiến width và height bao gồm cả padding và border)",
+    "D. float: left;"
+  ],
+  correct: 2 // C
+},
+
+        // --- 1 CÂU HỎI ĐÚNG / SAI ---
+        {
+            type: "tf",
+            question: "Câu 1 (Đúng/Sai): AI có thể phân loại thành trí tuệ nhân tạo hẹp và trí tuệ nhân tạo tổng quát. Trí tuệ nhân tạo hẹp chỉ có thể thực hiện một nhiệm vụ cụ thể, trong khi trí tuệ nhân tạo tổng quát có khả năng tự học, thích nghi và làm được nhiều nhiệm vụ giống con người. Hãy xác định tính đúng hay sai cho các nhận định sau:",
+            statements: [
+                { text: "a) Trí tuệ nhân tạo hẹp chỉ có thể thực hiện một nhiệm vụ nhất định.", answer: true },
+                { text: "b) Trí tuệ nhân tạo tổng quát có khả năng tự học và thích nghi với các công việc khác nhau.", answer: true },
+                { text: "c) Trí tuệ nhân tạo hẹp có thể nâng cấp để trở thành trí tuệ nhân tạo tổng quát bằng cách cải tiến phần cứng.", answer: false },
+                { text: "d) Trí tuệ nhân tạo tổng quát là mục tiêu cuối cùng trong quá trình phát triển công nghệ AI.", answer: true }
+            ]
+        },
+    {
+        type: "tf",
+        question: "Câu 2 (Đúng/Sai): Nhiều lĩnh vực khoa học, công nghệ và đời sống đã và đang nhận được rất nhiều lợi ích từ sự phát triển của AI.",
+        statements: [
+            { text: "a) Các chuyên gia y tế khẳng định phần mềm IBM Watson for Oncology đã góp phần nâng cao hiệu quả điều trị bệnh gan.", answer: false },
+            { text: "b) Hệ thống nhận dạng chữ viết tay là một thành tựu của xử lí ngôn ngữ tự nhiên trong AI.", answer: false },
+            { text: "c) Trong nông nghiệp, AI được sử dụng trong các trang trại thông minh để theo dõi những yếu tố có ảnh hưởng trực tiếp tới hiệu quả nuôi trồng.", answer: true },
+            { text: "d) Trong lĩnh vực khoa học xã hội và nhân văn, AI được sử dụng để mô phỏng và mô hình hoá nhiều hiện tượng xã hội và nhân học.", answer: true }
+        ]
+    },{
+        type: "tf",
+        question: "Câu 11 (Đúng/Sai): Để tạo một liên kết từ hình ảnh, người dùng có thể bao thẻ <a> quanh thẻ <img> và thiết lập URL trong thuộc tính href. Khi đó, nhấp vào hình ảnh sẽ điều hướng đến liên kết đã chỉ định, thay vì chỉ hiển thị ảnh tĩnh. Hãy xác định tính đúng hay sai cho các nhận định sau:",
+        statements: [
+            { text: "a) Bao thẻ <a> quanh thẻ <img> giúp tạo liên kết từ hình ảnh.", answer: true },
+            { text: "b) Thuộc tính href chứa URL của liên kết từ hình ảnh.", answer: true },
+            { text: "c) Không thể sử dụng thẻ <img> trong thẻ <a>.", answer: false },
+            { text: "d) Liên kết từ hình ảnh thường dùng trong quảng cáo hoặc các hình ảnh nổi bật.", answer: true }
+        ]
+    },
+    {
+        type: "tf",
+        question: "Câu 12 (Đúng/Sai): Phần tử select cho phép tạo danh sách thả xuống để người dùng chọn một trong các lựa chọn. Danh sách thả xuống này bao gồm các phần tử option đại diện cho từng lựa chọn. Hãy xác định tính đúng hay sai cho các nhận định sau:",
+        statements: [
+            { text: "a) Phần tử select tạo danh sách thả xuống trong biểu mẫu.", answer: true },
+            { text: "b) Phần tử option đại diện cho từng lựa chọn trong danh sách thả xuống.", answer: true },
+            { text: "c) select không cho phép tạo danh sách nhiều lựa chọn.", answer: false },
+            { text: "d) Danh sách thả xuống giúp giới hạn các lựa chọn cho người dùng.", answer: true }
+        ]
+    },
+    {
+        type: "tf",
+        question: "Câu 13 (Đúng/Sai): CSS có thể định dạng nhiều thuộc tính của phần tử HTML như màu sắc, viền và thụt lề. Việc kết hợp các quy định này giúp tạo ra thiết kế trang web bắt mắt và rõ ràng. Hãy xác định tính đúng hay sai cho các nhận định sau:",
+        statements: [
+            { text: "a) CSS có thể định dạng màu sắc, viền và thụt lề cho các phần tử HTML.", answer: true },
+            { text: "b) Kết hợp nhiều thuộc tính định dạng giúp trang web trở nên bắt mắt.", answer: true },
+            { text: "c) CSS chỉ có thể định dạng một thuộc tính cho mỗi phần tử HTML.", answer: false },
+            { text: "d) CSS giúp định dạng các thuộc tính khác nhau để tạo thiết kế trang web rõ ràng.", answer: true }
+        ]
+    },
+    {
+        type: "tf",
+        question: "Câu 14 (Đúng/Sai): Tính kế thừa trong CSS cho phép một mẫu định dạng áp dụng cho phần tử cha cũng tự động áp dụng cho các phần tử con, trừ khi có mẫu định dạng riêng. Hãy xác định tính đúng hay sai cho các nhận định sau:",
+        statements: [
+            { text: "a) Tính kế thừa cho phép mẫu định dạng áp dụng cho cả phần tử con.", answer: true },
+            { text: "b) Phần tử con có thể có mẫu định dạng riêng mà không kế thừa từ phần tử cha.", answer: true },
+            { text: "c) Kế thừa giúp giảm thiểu việc phải viết lại mẫu định dạng cho các phần tử con.", answer: true },
+            { text: "d) CSS không có tính kế thừa giữa các phần tử cha và con.", answer: false }
+        ]
+    },
+    {
+        type: "tf",
+        question: "Câu 15 (Đúng/Sai): CSS cung cấp nhiều cách để định dạng màu sắc và các hiệu ứng cho trang web. Bên cạnh việc thay đổi màu sắc cho các phần tử, CSS cũng hỗ trợ các công cụ mạnh mẽ như CSS Preprocessors để nâng cao khả năng làm việc với màu sắc. Tuy nhiên, khi sử dụng các công cụ này, cần phải hiểu rõ cách thức hoạt động của chúng để tránh những hiểu lầm. Hãy đánh giá các phát biểu sau về các thuộc tính và công cụ liên quan đến màu sắc trong CSS là đúng hay sai:",
+        statements: [
+            { text: "a) Thuộc tính text-shadow dùng để tạo hiệu ứng đổ bóng cho chữ.", answer: true },
+            { text: "b) CSS Preprocessor (như Sass, Less) không hỗ trợ các tính năng liên quan đến màu sắc.", answer: false },
+            { text: "c) Màu sắc trong CSS không ảnh hưởng đến khả năng truy cập của trang web.", answer: false },
+            { text: "d) Để tạo hiệu ứng gradient cho nền, ta sử dụng thuộc tính background-image.", answer: true }
+        ]
+    },
+    {
+        type: "tf",
+        question: "Câu 16 (Đúng/Sai): Trong CSS, bộ chọn lớp (class) được sử dụng để nhóm các phần tử có chung thuộc tính định dạng. Người dùng có thể khai báo nhiều lớp cho một phần tử bằng cách cách nhau bằng dấu cách. Bộ chọn ID (#id-name) chỉ áp dụng cho một phần tử duy nhất trên trang web, trong khi bộ chọn class (.class-name) có thể áp dụng cho nhiều phần tử.",
+        statements: [
+            { text: "a) Bộ chọn class (.class-name) có thể được sử dụng cho nhiều phần tử khác nhau.", answer: true },
+            { text: "b) Mỗi phần tử trong HTML chỉ có thể có một class duy nhất.", answer: false },
+            { text: "c) Bộ chọn ID có thể áp dụng cho nhiều phần tử khác nhau trên cùng một trang.", answer: false },
+            { text: "d) Trong một phần tử, có thể sử dụng đồng thời nhiều class khác nhau.", answer: true }
+        ]
+    },
+    {
+        type: "tf",
+        question: "Câu 3 (Đúng/Sai): Hub, switch, và router là các thiết bị mạng thông dụng trong mạng LAN. Trong đó, hub phù hợp với mạng nhỏ do chi phí thấp, switch giảm thiểu xung đột tín hiệu tốt hơn, và router giúp kết nối các mạng LAN với Internet. Hãy xác định tính đúng hay sai cho các nhận định sau:",
+        statements: [
+            { text: "a) Hub, switch và router đều là thiết bị mạng trong LAN.", answer: true },
+            { text: "b) Switch giảm xung đột tín hiệu tốt hơn hub trong mạng LAN.", answer: true },
+            { text: "c) Hub thường được dùng cho mạng nhỏ vì chi phí thấp.", answer: true },
+            { text: "d) Router giúp kết nối mạng LAN nội bộ với Internet bằng cách định tuyến dữ liệu.", answer: true }
+        ]
+    },
+    {
+        type: "tf",
+        question: "Câu 4 (Đúng/Sai): Hai giao thức IP và TCP xác định cách thức kết nối và trao đổi dữ liệu có tính đặc thù của Internet.",
+        statements: [
+            { text: "a) Địa chỉ IP giống với địa chỉ MAC.", answer: false },
+            { text: "b) Mỗi địa chỉ IP là một số 4 bit.", answer: false },
+            { text: "c) Giao thức TCP chỉ đảm bảo chuyển dữ liệu từ mạng này đến mạng kia mà không đảm bảo chuyển dữ liệu đến một ứng dụng cụ thể trên một máy cụ thể.", answer: false },
+            { text: "d) Việc tách dữ liệu thành nhiều gói cho phép nhiều cuộc truyền khác nhau có thể được thực hiện xen kẽ nhau trên cùng một đường truyền vật lí giúp tận dụng được đường truyền.", answer: true }
+        ]
+    },
+    {
+        type: "tf",
+        question: "Câu 5 (Đúng/Sai): Khi huỷ bỏ chia sẻ thư mục, các máy tính khác trong mạng sẽ không còn quyền truy cập vào thư mục đó. Việc này giúp đảm bảo tính bảo mật cho các tài liệu trong thư mục. Hãy xác định tính đúng hay sai cho các nhận định sau:",
+        statements: [
+            { text: "a) Khi huỷ bỏ chia sẻ, thư mục sẽ không còn được truy cập từ các máy tính khác.", answer: true },
+            { text: "b) Huỷ bỏ chia sẻ giúp bảo vệ tài liệu trong thư mục khỏi bị truy cập trái phép.", answer: true },
+            { text: "c) Các máy tính khác vẫn có thể truy cập thư mục sau khi chia sẻ bị huỷ bỏ.", answer: false },
+            { text: "d) Huỷ bỏ chia sẻ là biện pháp để ngăn chặn truy cập vào thư mục từ mạng.", answer: true }
+        ]
+    },{
+        type: "tf",
+        question: "Câu 6 (Đúng/Sai): Một nhược điểm của giao tiếp trong không gian mạng là thiếu tín hiệu phi ngôn ngữ, gây khó khăn trong việc truyền đạt cảm xúc và dễ dẫn đến hiểu lầm. Hãy xác định tính đúng hay sai cho các nhận định sau:",
+        statements: [
+            { text: "a) Giao tiếp trong không gian mạng có thể thiếu tín hiệu phi ngôn ngữ.", answer: true },
+            { text: "b) Tín hiệu phi ngôn ngữ giúp truyền tải cảm xúc trong giao tiếp.", answer: true },
+            { text: "c) Giao tiếp qua thư điện tử có đầy đủ tín hiệu phi ngôn ngữ như nét mặt và giọng nói.", answer: false },
+            { text: "d) Việc thiếu tín hiệu phi ngôn ngữ có thể gây ra hiểu lầm trong giao tiếp trực tuyến.", answer: true }
+        ]
+    },{
+        type: "tf",
+        question: "Câu 7 (Đúng/Sai): Ngoài phần mềm, người dùng có thể sử dụng các trang web hỗ trợ soạn thảo HTML trực tuyến, giúp quan sát kết quả ngay lập tức mà không cần lưu tệp. Hãy xác định tính đúng hay sai cho các nhận định sau:",
+        statements: [
+            { text: "a) Các trang web hỗ trợ soạn thảo HTML trực tuyến cho phép chỉnh sửa và xem kết quả ngay lập tức.", answer: true },
+            { text: "b) Các trang hỗ trợ soạn thảo HTML trực tuyến yêu cầu kết nối Internet.", answer: true },
+            { text: "c) Soạn thảo HTML trực tuyến không cho phép xem trước kết quả.", answer: false },
+            { text: "d) Sử dụng các trang soạn thảo HTML trực tuyến thuận tiện khi không có phần mềm cài đặt.", answer: true }
+        ]
+    },{
+        type: "tf",
+        question: "Câu 8 (Đúng/Sai): Thuộc tính style có thể được dùng để thay đổi màu sắc và phông chữ của văn bản, với các giá trị màu phổ biến được sử dụng theo tiếng Anh hoặc mã màu RGB. Hãy xác định tính đúng hay sai cho các nhận định sau:",
+        statements: [
+            { text: "a) Thuộc tính style có thể thay đổi màu sắc văn bản.", answer: true },
+            { text: "b) Thuộc tính style hỗ trợ định dạng phông chữ và cỡ chữ.", answer: true },
+            { text: "c) Giá trị màu sắc chỉ có thể sử dụng tên màu bằng tiếng Anh.", answer: false },
+            { text: "d) Giá trị màu sắc có thể được xác định bằng mã RGB trong thuộc tính style.", answer: true }
+        ]
+    },
+    {
+        type: "tf",
+        question: "Câu 9 (Đúng/Sai): Để thay đổi nền của các ô trong bảng, thuộc tính background-color có thể được thêm vào style của từng ô <td> hoặc <th>. Thuộc tính này hỗ trợ các giá trị màu sắc khác nhau. Hãy xác định tính đúng hay sai cho các nhận định sau:",
+        statements: [
+            { text: "a) Thuộc tính background-color có thể thay đổi nền của các ô trong bảng.", answer: true },
+            { text: "b) Background-color có thể áp dụng cho cả ô <td> và ô <th>.", answer: true },
+            { text: "c) Thuộc tính background-color chỉ hỗ trợ các giá trị màu RGB.", answer: false },
+            { text: "d) Nền của bảng có thể thay đổi bằng cách thêm background-color vào thẻ <table>.", answer: true }
+        ]
+    },{
+        type: "tf",
+        question: "Câu 10 (Đúng/Sai): Khi tạo một trang web với nhiều trang liên kết với nhau, đường dẫn tương đối thường được sử dụng để liên kết các trang nằm trong cùng máy chủ. Điều này giúp giảm bớt độ dài của URL và duy trì liên kết khi di chuyển trang web tới vị trí khác. Người dùng có thể dễ dàng duyệt qua các trang trong cùng trang web mà không cần nhập URL đầy đủ. Hãy xác định tính đúng hay sai cho các nhận định sau:",
+        statements: [
+            { text: "a) Đường dẫn tương đối thường dùng để tạo liên kết trong cùng trang web.", answer: true },
+            { text: "b) Đường dẫn tương đối không bao gồm giao thức và tên miền.", answer: true },
+            { text: "c) Liên kết trong cùng trang web chỉ dùng đường dẫn tuyệt đối.", answer: false },
+            { text: "d) Đường dẫn tương đối giúp liên kết tới tài liệu trong cùng trang web dễ dàng hơn.", answer: true }
+        ]
+    },
+
+    ];
+
+    /*LOGIC XỬ LÝ TRANG WEB, BỘ ĐẾM THỜI GIAN & XẾP HẠNG TỐC ĐỘ */
+    let activeQuizData = [];
+    let currentIndex = 0;
+    let correctCount = 0;
+    let tfUserSelections = [];
+    
+    // Biến bộ đếm thời gian
+    let elapsedSeconds = 0;
+    let timerInterval = null;
+
+    const progressText = document.getElementById("progress-text");
+    const timerText = document.getElementById("timer-text");
+    const scoreText = document.getElementById("score-text");
+    const qTypeTag = document.getElementById("q-type-tag");
+    const questionTitle = document.getElementById("question-title");
+    const answerContainer = document.getElementById("answer-container");
+    const checkTfBtn = document.getElementById("check-tf-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const quizArea = document.getElementById("quiz-area");
+    const resultScreen = document.getElementById("result-screen");
+
+    // Xáo trộn mảng bằng thuật toán Fisher-Yates
+    function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+    }
+
+    // Chuẩn bị dữ liệu: giữ nguyên thứ tự câu hỏi, chỉ xáo trộn đáp án trắc nghiệm
+    function prepareQuizData() {
+        const letters = ["A", "B", "C", "D", "E", "F"];
+        return quizData.map((q) => {
+            if (q.type !== "mcq") {
+                return {
+                    ...q,
+                    statements: q.statements ? q.statements.map((s) => ({ ...s })) : []
+                };
+            }
+
+            const indexedOptions = q.options.map((optText, idx) => ({
+                text: optText.replace(/^[A-Z][.)]\s*/i, ""),
+                isCorrect: idx === q.correct
+            }));
+
+            const shuffled = shuffleArray(indexedOptions);
+            const newCorrectIndex = shuffled.findIndex((item) => item.isCorrect);
+            const newOptions = shuffled.map((item, idx) => {
+                const label = letters[idx] || String(idx + 1);
+                return `${label}. ${item.text}`;
+            });
+
+            return {
+                ...q,
+                options: newOptions,
+                correct: newCorrectIndex
+            };
+        });
+    }
+
+    // Định dạng giây thành MM:SS (kèm tổng giây)
+    function formatTime(sec) {
+        const mins = Math.floor(sec / 60);
+        const remSecs = sec % 60;
+        const mm = mins < 10 ? "0" + mins : mins;
+        const ss = remSecs < 10 ? "0" + remSecs : remSecs;
+        return `${mm}:${ss} (${sec}s)`;
+    }
+
+    function startTimer() {
+        stopTimer();
+        elapsedSeconds = 0;
+        timerText.textContent = `Thời gian: ${formatTime(elapsedSeconds)}`;
+        timerInterval = setInterval(() => {
+            elapsedSeconds++;
+            timerText.textContent = `Thời gian: ${formatTime(elapsedSeconds)}`;
+        }, 1000);
+    }
+
+    function stopTimer() {
+        if (timerInterval !== null) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+    }
+
+    // Cập nhật thanh bộ đếm câu hỏi và điểm số
+    function updateHeaderStats() {
+        const totalQuestions = activeQuizData.length;
+        progressText.textContent = `Câu: ${currentIndex + 1} / ${totalQuestions}`;
+        scoreText.textContent = `Đúng: ${correctCount}`;
+    }
+
+    function loadQuestion() {
+        const currentQ = activeQuizData[currentIndex];
+        updateHeaderStats();
+        
+        checkTfBtn.classList.add("hidden");
+        nextBtn.classList.add("hidden");
+        answerContainer.innerHTML = "";
+        questionTitle.textContent = currentQ.question;
+
+        if (currentQ.type === "mcq") {
+            qTypeTag.textContent = "Trắc nghiệm 4 lựa chọn";
+            const grid = document.createElement("div");
+            grid.className = "options-grid";
+
+            currentQ.options.forEach((optText, idx) => {
+                const btn = document.createElement("button");
+                btn.className = "option-btn";
+                btn.textContent = optText;
+                btn.onclick = () => selectMcqOption(idx, btn, grid);
+                grid.appendChild(btn);
+            });
+
+            answerContainer.appendChild(grid);
+        } else if (currentQ.type === "tf") {
+            qTypeTag.textContent = "Câu hỏi Đúng / Sai";
+            tfUserSelections = new Array(currentQ.statements.length).fill(null);
+            
+            const list = document.createElement("div");
+            list.className = "tf-list";
+
+            currentQ.statements.forEach((stmt, idx) => {
+                const row = document.createElement("div");
+                row.className = "tf-item";
+                row.id = `tf-row-${idx}`;
+
+                const textDiv = document.createElement("div");
+                textDiv.className = "tf-text";
+                textDiv.textContent = stmt.text;
+
+                const controls = document.createElement("div");
+                controls.className = "tf-controls";
+
+                const trueBtn = document.createElement("button");
+                trueBtn.className = "tf-choice-btn";
+                trueBtn.textContent = "Đúng";
+                trueBtn.onclick = () => selectTfChoice(idx, true, trueBtn, falseBtn);
+
+                const falseBtn = document.createElement("button");
+                falseBtn.className = "tf-choice-btn";
+                falseBtn.textContent = "Sai";
+                falseBtn.onclick = () => selectTfChoice(idx, false, trueBtn, falseBtn);
+
+                controls.appendChild(trueBtn);
+                controls.appendChild(falseBtn);
+                row.appendChild(textDiv);
+                row.appendChild(controls);
+                list.appendChild(row);
+            });
+
+            answerContainer.appendChild(list);
+            checkTfBtn.classList.remove("hidden");
+        }
+    }
+
+    function selectMcqOption(selectedIndex, clickedBtn, grid) {
+        const currentQ = activeQuizData[currentIndex];
+        const allButtons = grid.querySelectorAll(".option-btn");
+        allButtons.forEach(btn => btn.disabled = true);
+
+        if (selectedIndex === currentQ.correct) {
+            clickedBtn.classList.add("correct-selected");
+            correctCount++;
+            scoreText.textContent = `Đúng: ${correctCount}`;
+        } else {
+            clickedBtn.classList.add("wrong-selected");
+            allButtons[currentQ.correct].classList.add("correct-reveal");
+        }
+
+        nextBtn.classList.remove("hidden");
+    }
+
+    function selectTfChoice(stmtIndex, value, trueBtn, falseBtn) {
+        tfUserSelections[stmtIndex] = value;
+        if (value === true) {
+            trueBtn.classList.add("active");
+            falseBtn.classList.remove("active");
+        } else {
+            falseBtn.classList.add("active");
+            trueBtn.classList.remove("active");
+        }
+    }
+
+    function checkTrueFalse() {
+        if (tfUserSelections.includes(null)) {
+            alert("Bạn hãy chọn Đúng hoặc Sai cho tất cả các ý trước khi kiểm tra nhé.");
+            return;
+        }
+
+        const currentQ = activeQuizData[currentIndex];
+        let allCorrect = true;
+
+        currentQ.statements.forEach((stmt, idx) => {
+            const row = document.getElementById(`tf-row-${idx}`);
+            const buttons = row.querySelectorAll(".tf-choice-btn");
+            buttons.forEach(b => b.disabled = true);
+
+            if (tfUserSelections[idx] === stmt.answer) {
+                row.classList.add("tf-correct");
+            } else {
+                row.classList.add("tf-wrong");
+                allCorrect = false;
+            }
+        });
+
+        if (allCorrect) {
+            correctCount++;
+            scoreText.textContent = `Đúng: ${correctCount}`;
+        }
+
+        checkTfBtn.classList.add("hidden");
+        nextBtn.classList.remove("hidden");
+    }
+
+    function nextQuestion() {
+        currentIndex++;
+        if (currentIndex < activeQuizData.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    // Đánh giá tốc độ dựa trên: số câu đúng * hệ số
+    function getSpeedTitle(timeSec, correct) {
+        if (correct === 0) {
+            return "chịu bố (Chưa đúng câu nào để tính tốc độ)";
+        }
+        if (timeSec <= 2 * correct) {
+            return "TIA CHỚP THE FLASH! LÀ BẠN Ư";
+        }
+        if (timeSec <= 5 * correct) {
+            return "Cái gì mới vụt qua vậy? Chẳng lẽ là TỐC ĐỘ LÀM BÀI CỦA BẠN";
+        }
+        if (timeSec <= 7 * correct) {
+            return "WOW Nhanh vậy!";
+        }
+        if (timeSec <= 10 * correct) {
+            return "tốt lắm! Có vẻ tốc độ nhanh phết đấy";
+        }
+        if (timeSec <= 30 * correct) {
+            return "Tốc độ này là ổn lắm rồi";
+        }
+        if (timeSec <= 60 * correct) {
+            return "bạn chậm hơn rùa đấy, nhanh lên dùm";
+        }
+
+        return "chịu bố";
+    }
+
+    function showResult() {
+        stopTimer();
+        quizArea.classList.add("hidden");
+        resultScreen.classList.remove("hidden");
+
+        const totalQuestions = activeQuizData.length;
+        const avgPerCorrect = correctCount > 0 ? (elapsedSeconds / correctCount).toFixed(1) : "∞";
+        const rankText = getSpeedTitle(elapsedSeconds, correctCount);
+
+        document.getElementById("final-stats-box").innerHTML = `
+            <div>Tổng số câu hỏi: <strong>${totalQuestions} câu</strong></div>
+            <div>Số câu trả lời đúng: <strong>${correctCount} / ${totalQuestions} câu</strong></div>
+            <div>Tổng thời gian làm bài: <strong>${formatTime(elapsedSeconds)}</strong></div>
+            <div>Tốc độ trung bình trên mỗi câu đúng: <strong>${avgPerCorrect} giây/câu đúng</strong></div>
+        `;
+
+        document.getElementById("rank-banner").textContent = rankText;
+    }
+
+    function restartQuiz() {
+        activeQuizData = prepareQuizData();
+        currentIndex = 0;
+        correctCount = 0;
+        resultScreen.classList.add("hidden");
+        quizArea.classList.remove("hidden");
+        startTimer();
+        loadQuestion();
+    }
+
+    // Khởi chạy lần đầu
+    activeQuizData = prepareQuizData();
+    startTimer();
+    loadQuestion();
+</script>
+</body>
+</html>
